@@ -199,7 +199,25 @@ resize();
 
 // ?debug=1 hands the scene to the console, for tuning the glass by eye.
 if (new URLSearchParams(window.location.search).has('debug')) {
-  (window as unknown as Record<string, unknown>).__globe = { THREE, scene, camera, renderer, glass: globe.glass, flakes };
+  (window as unknown as Record<string, unknown>).__globe = {
+    THREE,
+    scene,
+    camera,
+    renderer,
+    glass: globe.glass,
+    flakes,
+    // Live read-out of the shake, so the physics can be tuned against numbers.
+    get telemetry() {
+      return {
+        energy: Number(energy.toFixed(3)),
+        dragging,
+        offset: Number(offset.length().toFixed(4)),
+        vel: Number(velocity.length().toFixed(4)),
+        accelLen: Number(accel.length().toFixed(3)),
+        omega: Number(omega.length().toFixed(3)),
+      };
+    },
+  };
 }
 
 const timer = new THREE.Timer();
@@ -239,7 +257,7 @@ function frame(): void {
 
   // Circulation: tipping the globe rolls the water about gravity × push, and
   // twisting the glass drags the water around with the walls.
-  swirlTarget.crossVectors(gravityLocal, accelLocal).multiplyScalar(0.5);
+  swirlTarget.crossVectors(gravityLocal, accelLocal).multiplyScalar(0.85);
   // Local angular velocity of the glass, from the rotation it took this frame.
   dQuat.copy(invQuat).multiply(prevQuat);
   if (dQuat.w < 0) dQuat.set(-dQuat.x, -dQuat.y, -dQuat.z, -dQuat.w);
@@ -250,8 +268,13 @@ function frame(): void {
   const angle = halfAngle * 2;
   spin.copy(spinAxis).multiplyScalar((angle / dt) * 0.45);
   if (!Number.isFinite(spin.x)) spin.set(0, 0, 0);
-  omega.lerp(swirlTarget.add(spin), 1 - Math.exp(-7 * dt));
-  if (omega.length() > 2.2) omega.setLength(2.2);
+  // The water has angular momentum: the shake spins it up fast, but it keeps
+  // circulating for seconds after the glass is still — which is what carries snow
+  // to the top of the globe once the shake itself is over.
+  swirlTarget.add(spin);
+  const swirlRate = swirlTarget.lengthSq() > omega.lengthSq() ? 6 : 0.22;
+  omega.lerp(swirlTarget, 1 - Math.exp(-swirlRate * dt));
+  if (omega.length() > 3) omega.setLength(3);
 
   flakes.step(dt, { gravity: gravityLocal, accel: accelLocal, energy, omega, time: timer.getElapsed() });
 

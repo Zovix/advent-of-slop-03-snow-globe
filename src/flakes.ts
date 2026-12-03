@@ -4,10 +4,20 @@ import { CONTAIN_RADIUS, FLOOR_Y } from './globe.js';
 const GRID = 24;
 const GRID_MIN = -0.82;
 const GRID_SPAN = 1.64;
-/** How strongly flakes are buoyant: they sink slowly rather than dropping. */
-const BUOYANCY = 0.4;
-/** Stokes-ish drag: how fast a flake loses velocity. */
-const DRAG = 6.2;
+/**
+ * How buoyant a flake is: only (1 - BUOYANCY) of gravity acts on it. This is the
+ * dial that decides whether a shake can lift snow to the top at all — the upward
+ * fluid speed has to beat the terminal fall speed, which is
+ * GRAVITY * (1 - BUOYANCY) / DRAG, about 0.06 here.
+ */
+const BUOYANCY = 0.75;
+/**
+ * Stokes-ish drag: how fast a flake loses velocity. Every speed in here scales as
+ * force / DRAG, so this does not change how well a shake lofts snow relative to how
+ * fast it falls — it sets the whole timescale. Lower it and the globe churns and
+ * clears faster with the same shape of motion.
+ */
+const DRAG = 4.2;
 const GRAVITY = 1.5;
 /**
  * A flake comes to rest when it is on the drift and slower than these. The speed
@@ -178,9 +188,14 @@ export class Flakes {
     const gz = gravity.z * (1 - BUOYANCY) + accel.z;
 
     const drag = Math.exp(-DRAG * dt);
-    const turb = 0.5 + energy * 2.6;
+    // Coherent drafts, in units per second squared. The idle term has to stay well
+    // under effective gravity (0.375), or convection holds the snow up forever and
+    // the drift never builds; the shake term has to beat the 0.06 fall speed to
+    // carry flakes to the top.
+    const turb = 0.06 + energy * 1.5;
     const swirl = omega.length();
-    const kickProb = energy > 0.5 ? Math.min(0.5, (energy - 0.5) * 0.22) : 0;
+    const kickRate = energy > 0.5 ? (energy - 0.5) * 6 : 0;
+    const kickProb = 1 - Math.exp(-kickRate * dt);
     const wall = CONTAIN_RADIUS;
 
     for (let i = 0; i < this.count; i += 1) {
@@ -223,7 +238,7 @@ export class Flakes {
       const ax = px * a;
       const ay = py * a;
       const az = pz * a;
-      const nScale = turb * dt * 0.42;
+      const nScale = turb * dt;
       vx += Math.sin(ay + t) * Math.cos(az - t * 0.8) * nScale;
       vy += Math.sin(az + t * 0.7) * Math.cos(ax - t * 0.6) * nScale * 0.7;
       vz += Math.sin(ax + t * 0.9) * Math.cos(ay - t * 0.7) * nScale;
@@ -252,9 +267,13 @@ export class Flakes {
           vx -= nx * j;
           vy -= ny * j;
           vz -= nz * j;
-          vx *= 0.86;
-          vy *= 0.86;
-          vz *= 0.86;
+          // Light contact friction, scaled by the frame: a hard per-frame multiplier
+          // here freezes flakes against the glass, and they hang on the wall instead
+          // of sliding down to the floor.
+          const friction = Math.exp(-1.2 * dt);
+          vx *= friction;
+          vy *= friction;
+          vz *= friction;
         }
       }
 
@@ -291,6 +310,38 @@ export class Flakes {
 
     (this.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
     this.tmp.set(0, 0, 0);
+  }
+
+  /** Where the cloud actually sits: used to tune the shake against gravity. */
+  stats(): { peak: number; low: number; meanY: number; top: number; mid: number; airborne: number } {
+    let peak = -Infinity;
+    let low = Infinity;
+    let sum = 0;
+    let n = 0;
+    let top = 0;
+    let mid = 0;
+    let up = 0;
+    for (let i = 0; i < this.count; i += 1) {
+      const y = this.pos[i * 3 + 1] ?? 0;
+      const settled = this.settled[i] === 1;
+      if (!settled) {
+        n += 1;
+        up += 1;
+        sum += y;
+        if (y > peak) peak = y;
+        if (y < low) low = y;
+        if (y > 0.45) top += 1;
+        if (y > -0.05) mid += 1;
+      }
+    }
+    return {
+      peak: n ? peak : 0,
+      low: n ? low : 0,
+      meanY: n ? sum / n : 0,
+      top: n ? top / n : 0,
+      mid: n ? mid / n : 0,
+      airborne: up / this.count,
+    };
   }
 
   /** Fraction of flakes still airborne, for the caption. */
