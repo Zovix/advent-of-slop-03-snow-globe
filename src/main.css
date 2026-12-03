@@ -1,0 +1,178 @@
+:root {
+  --night-top: #0a1026;
+  --night-mid: #16203f;
+  --night-low: #2a1e33;
+  --cream: #f6ecd6;
+  --gold: #e2ab2f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  color: var(--cream);
+  font: 400 1rem/1.5 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: #0a1026;
+  /* A few stars, a warm glow the globe sits in, then the night gradient. */
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 27% 9%, rgba(255, 255, 255, 0.75), transparent 60%),
+    radial-gradient(1.5px 1.5px at 44% 22%, rgba(255, 255, 255, 0.85), transparent 60%),
+    radial-gradient(1px 1px at 68% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 83% 27%, rgba(255, 255, 255, 0.8), transparent 60%),
+    radial-gradient(1.5px 1.5px at 91% 8%, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 6% 42%, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 57% 6%, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(52% 42% at 50% 46%, rgba(120, 158, 214, 0.3), transparent 72%),
+    radial-gradient(38% 26% at 50% 88%, rgba(226, 171, 47, 0.12), transparent 70%),
+    linear-gradient(178deg, var(--night-top) 0%, var(--night-mid) 46%, var(--night-low) 100%);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#stage {
+  position: absolute;
+  inset: 0;
+}
+
+#globe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+
+#globe.grabbing {
+  cursor: grabbing;
+}
+
+#globe:focus-visible {
+  box-shadow: inset 0 0 0 3px rgba(226, 171, 47, 0.85);
+}
+
+#hint {
+  position: absolute;
+  top: clamp(1.75rem, 7vh, 4rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(0.75rem, 1.1vw, 0.9rem);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cream);
+  text-shadow: 0 1px 12px rgba(4, 8, 22, 0.9);
+  opacity: 0.88;
+  pointer-events: none;
+  transition:
+    opacity 0.7s ease,
+    transform 0.7s ease;
+  animation: breathe 3.4s ease-in-out infinite;
+}
+
+#hint.gone {
+  opacity: 0;
+  transform: translateY(-8px);
+  animation: none;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+#status {
+  position: absolute;
+  top: calc(clamp(1.75rem, 7vh, 4rem) + 2.2rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  min-height: 1.25rem;
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: rgba(246, 236, 214, 0.62);
+  pointer-events: none;
+}
+
+#controls {
+  position: absolute;
+  bottom: clamp(1rem, 3.5vh, 2rem);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+#shake {
+  appearance: none;
+  padding: 0.5rem 1.35rem;
+  border: 1px solid rgba(246, 236, 214, 0.45);
+  border-radius: 999px;
+  background: rgba(184, 35, 47, 0.24);
+  color: var(--cream);
+  font: 600 0.8rem/1 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.12s ease;
+}
+
+#shake:hover {
+  background: rgba(184, 35, 47, 0.5);
+  border-color: rgba(246, 236, 214, 0.8);
+}
+
+#shake:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+#shake:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+#fallback,
+#noscript {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 28rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(246, 236, 214, 0.3);
+  border-radius: 0.6rem;
+  background: rgba(10, 16, 38, 0.8);
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hint {
+    animation: none;
+    opacity: 0.85;
+  }
+}

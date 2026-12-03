@@ -3,11 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <title>Snow globe — Day 3, Advent of AI Slop</title>
+    <meta
+      name="description"
+      content="A snow globe of a small hometown at dusk: grab the glass and rattle it, and a couple of thousand flakes swirl, eddy and settle back into a drift. WebGL, Three.js, flakes simulated on the CPU."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Snow globe — Day 3, Advent of AI Slop" />
+    <meta
+      property="og:description"
+      content="Grab the globe and rattle it. The snow swirls, catches an eddy, and drifts down into a pile on the town. Three.js glass, CPU flake physics."
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -16,7 +23,25 @@
   </head>
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
-    <advent-badge day="1" name="Living fishtank"></advent-badge>
-    <main id="app"></main>
+    <advent-badge day="3" name="Snow globe"></advent-badge>
+    <main id="app">
+      <div id="stage">
+        <canvas
+          id="globe"
+          tabindex="0"
+          role="application"
+          aria-label="A snow globe with a small town inside. Drag it to rattle the snow, or press Enter to shake it."
+        ></canvas>
+        <p id="hint">Grab the globe and rattle it</p>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <p id="fallback" hidden></p>
+      <div id="controls">
+        <button id="shake" type="button">Shake it</button>
+      </div>
+      <noscript
+        ><p id="noscript">This snow globe is all JavaScript — switch it on and the snow will start falling.</p></noscript
+      >
+    </main>
   </body>
 </html>

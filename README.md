@@ -1,32 +1,61 @@
-# My Advent of AI Slop entry
+# Snow globe — Day 3, Advent of AI Slop
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Live page](https://zovix.github.io/advent-of-slop-03-snow-globe/) · [Day 3 on the calendar](https://advent-of-slop.quesma.com/day/3/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+A snow globe of a small town at dusk: a church with a spire, pyramid-roofed houses with the windows lit, conifers
+with snow on them, a streetlamp, a snowman. Grab the glass and rattle it — the snow goes up in a cloud, catches an
+eddy, whirls around the inside of the globe and then drifts down into a pile that grows on the floor. Let go mid-shake
+and the glass keeps rattling on its own for a second or two.
 
-## Publishing
+Made with Three.js. No framework, no external assets, no server.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## How it works
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+- **The glass** is a `MeshPhysicalMaterial` with `transmission: 1`, lit by an environment map painted on a canvas.
+  One trap worth writing down: on a transparent canvas, three clears its transmission target with **white at half
+  alpha**, so a sphere with nothing behind it refracts a milky veil over the whole globe. The page paints a night sky
+  into `scene.background` (also a canvas) and the glass goes properly clear.
+- **The shake** is a damped spring that the pointer pulls on: taut while held, loose enough to overshoot a couple of
+  times when released.
+- **The flakes** (2,200 of them, fewer on phones) are simulated on the CPU in **the globe's own reference frame**.
+  That is what makes a shake read: tipping the glass tips gravity, and the glass's acceleration arrives as a fictitious
+  force that sloshes the whole field, so flakes pile against the downhill side and get left behind when it snaps back.
+  On top of that: Stokes drag, a swirl of the water taken from `gravity × push` plus whatever spin the glass was
+  twisted by, a cheap wiggle field for turbulence, and a height field on the floor that grows as flakes land, so the
+  drift builds up where the snow actually fell.
+- A `Shake it` button and Enter on the canvas do the same thing as a fling, for anyone who cannot drag.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## Sources
 
-## More
+Everything is drawn in code; nothing is loaded.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+- [three.js](https://threejs.org/) r0.187.0 ([MIT](https://github.com/mrdoob/three.js/blob/dev/LICENSE)), the only
+  dependency.
+- Sky, star field, snowflake sprites, the reflection panorama and the lettering on the nameplate are all painted with
+  Canvas 2D at startup. [`public/favicon.svg`](public/favicon.svg) is hand-written SVG.
+- Tooling used to check the page, not shipped: system Chromium with
+  [`puppeteer-core`](https://github.com/puppeteer/puppeteer) ([Apache-2.0](https://github.com/puppeteer/puppeteer/blob/main/LICENSE))
+  in [`scripts/`](scripts) — screenshots at desktop and phone sizes, and A/B probes of the glass material.
+- [Day 3 of Advent of AI Slop](https://advent-of-slop.quesma.com/day/3/) for the brief, and the
+  [template](https://github.com/QuesmaOrg/advent-of-slop-template) this sits on.
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## How it was made
+
+One session of the coding agent **pi**, with **Qwen 3.8 Flash Next (NVIDIA-NVFP4)** doing the
+editing — 80 assistant turns, about **5.4M tokens** (5.28M of it cache reads, 79k output).
+
+The loop was: build, drive the page in headless Chromium, screenshot it, look at the image, fix what was wrong. That
+caught things no amount of reading the code would — the plaque lettering sinking into the curved pedestal, a drift that
+never accumulated because the settle threshold sat below the terminal fall speed, and the white transmission veil
+above. The `?debug=1` query parameter hands the Three.js scene to `window.__globe` for exactly this kind of poking.
+
+## Running it
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173/
-pnpm build
+pnpm build    # typecheck + build to dist/
 ```
+
+Pushing to `main` publishes to GitHub Pages with the workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+Details for agents: [AGENTS.md](AGENTS.md).
